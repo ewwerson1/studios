@@ -12,7 +12,7 @@ const route = useRoute()
     <!-- Conteúdo principal -->
     <main
       class="min-w-0 flex-1"
-      :class="!route.meta.public ? 'pb-24 md:pb-0' : ''"
+      :class="!route.meta.public ? 'pb-32 md:pb-0' : ''"
     >
       <RouterView />
     </main>
