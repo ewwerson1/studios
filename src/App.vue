@@ -21,6 +21,7 @@ const route = useRoute()
     <AsideMenu
       v-if="!route.meta.public"
       class="
+        app-mobile-nav
         fixed inset-x-0 bottom-0 z-50
         !h-auto !w-full !min-w-0
         md:sticky md:inset-auto md:top-0
@@ -31,3 +32,11 @@ const route = useRoute()
 
   </div>
 </template>
+<style>
+  /* Ajuste global dos popups para a navegação mobile */
+  @media (max-width: 767px) {
+    body:has(.app-mobile-nav) .fixed.inset-0 {
+      bottom: calc(6rem + env(safe-area-inset-bottom)) !important;
+    }
+  }
+</style>
