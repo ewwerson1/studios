@@ -1,3 +1,11 @@
+import {
+  DEFAULT_SLOT_INTERVAL_MINUTES,
+  getAvailabilityForDate,
+  loadAvailabilitySettings,
+  normalizeAvailabilitySettings,
+  timeToMinutes,
+} from './availabilitySettings.js'
+
 export const AGENDA_STORAGE_KEY = 'agenda_rosa_v1'
 export const CATALOG_STORAGE_KEY = 'studio_s_procedimentos_demo_v1'
 export const CLIENTS_STORAGE_KEY = 'studio_s_clients_v1'
@@ -19,9 +27,6 @@ const DEMO_PROCEDURES = [
   { id: 'manutencao-unhas', nome: 'Manutenção de unhas', categoria: 'Unhas', duracao: 90, preco: 90 },
 ]
 
-const OPENING_MINUTE = 7 * 60
-const CLOSING_MINUTE = 21 * 60
-const SLOT_INTERVAL_MINUTES = 30
 
 function readArray(key) {
   try {
@@ -162,17 +167,27 @@ function getAppointmentInterval(appointment) {
 }
 
 /**
- * Retorna todos os possíveis horários de início do dia.
- * Horários livres têm available=true. Horários já ocupados ou passados
- * continuam visíveis, mas ficam desabilitados para explicar a indisponibilidade.
+ * Retorna os possíveis horários de início dentro dos períodos configurados.
+ * Horários ocupados, bloqueados ou passados continuam visíveis e desabilitados.
+ * O quinto argumento permite passar uma configuração já carregada e reativa.
  */
-export function getDaySlots(dateKey, durationMinutes, appointments = [], now = new Date()) {
+export function getDaySlots(
+  dateKey,
+  durationMinutes,
+  appointments = [],
+  now = new Date(),
+  availabilitySettings = loadAvailabilitySettings(),
+) {
   const date = parseDateKey(dateKey)
   const duration = Math.max(0, Number(durationMinutes) || 0)
-  if (!date || duration <= 0 || duration > CLOSING_MINUTE - OPENING_MINUTE) return []
+  if (!date || duration <= 0) return []
 
   const todayKey = toDateKey(now)
   if (dateKey < todayKey) return []
+
+  const settings = normalizeAvailabilitySettings(availabilitySettings)
+  const dayAvailability = getAvailabilityForDate(dateKey, settings)
+  if (!dayAvailability.open || !dayAvailability.intervals.length) return []
 
   const dayStart = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0)
   const dayEnd = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1, 0, 0, 0, 0)
@@ -181,39 +196,64 @@ export function getDaySlots(dateKey, durationMinutes, appointments = [], now = n
     .filter((item) => String(item.status || '').toLocaleLowerCase('pt-BR') !== 'cancelado')
     .map(getAppointmentInterval)
     .filter(Boolean)
-    // Também considera atendimentos que atravessam a virada do dia.
     .filter(({ start, end }) => start < dayEnd && end > dayStart)
 
+  const blockedIntervals = dayAvailability.blockedIntervals.map((interval) => ({
+    start: timeToMinutes(interval.start),
+    end: timeToMinutes(interval.end),
+  }))
+  const slotStep = settings.slotIntervalMinutes || DEFAULT_SLOT_INTERVAL_MINUTES
   const slots = []
 
-  for (let minute = OPENING_MINUTE; minute + duration <= CLOSING_MINUTE; minute += SLOT_INTERVAL_MINUTES) {
-    const start = makeLocalDateTime(dateKey, minute)
-    const end = new Date(start.getTime() + duration * 60_000)
-    const value = `${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}`
+  for (const workingInterval of dayAvailability.intervals) {
+    const intervalStart = timeToMinutes(workingInterval.start)
+    const intervalEnd = timeToMinutes(workingInterval.end)
 
-    let reason = ''
-    if (dateKey === todayKey && start <= now) {
-      reason = 'past'
-    } else if (busyIntervals.some(({ start: busyStart, end: busyEnd }) => start < busyEnd && end > busyStart)) {
-      reason = 'occupied'
+    // O atendimento precisa caber inteiro em um único período de expediente.
+    for (let minute = intervalStart; minute + duration <= intervalEnd; minute += slotStep) {
+      const start = makeLocalDateTime(dateKey, minute)
+      const end = new Date(start.getTime() + duration * 60_000)
+      const value = `${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}`
+
+      let reason = ''
+      if (dateKey === todayKey && start <= now) {
+        reason = 'past'
+      } else if (blockedIntervals.some((blocked) => minute < blocked.end && minute + duration > blocked.start)) {
+        reason = 'blocked'
+      } else if (busyIntervals.some(({ start: busyStart, end: busyEnd }) => start < busyEnd && end > busyStart)) {
+        reason = 'occupied'
+      }
+
+      slots.push({
+        value,
+        start,
+        end,
+        available: reason === '',
+        reason,
+        reasonLabel: reason === 'past'
+          ? 'Já passou'
+          : reason === 'blocked'
+            ? 'Bloqueado'
+            : reason === 'occupied'
+              ? 'Ocupado'
+              : 'Disponível',
+      })
     }
-
-    slots.push({
-      value,
-      start,
-      end,
-      available: reason === '',
-      reason,
-      reasonLabel: reason === 'past' ? 'Já passou' : reason === 'occupied' ? 'Ocupado' : 'Disponível',
-    })
   }
 
-  return slots
+  return slots.sort((a, b) => a.start.getTime() - b.start.getTime())
 }
 
-/** Mantém a função anterior para a validação final no momento da reserva. */
-export function getAvailableSlots(dateKey, durationMinutes, appointments, now = new Date()) {
-  return getDaySlots(dateKey, durationMinutes, appointments, now).filter((slot) => slot.available)
+/** Revalida a disponibilidade no momento de confirmar a reserva. */
+export function getAvailableSlots(
+  dateKey,
+  durationMinutes,
+  appointments,
+  now = new Date(),
+  availabilitySettings = loadAvailabilitySettings(),
+) {
+  return getDaySlots(dateKey, durationMinutes, appointments, now, availabilitySettings)
+    .filter((slot) => slot.available)
 }
 
 export function createClientRecord({ id, nome, telefone }) {

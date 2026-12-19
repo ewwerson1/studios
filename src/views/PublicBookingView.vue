@@ -24,10 +24,12 @@ import {
   saveBookingClients,
   toLocalISO,
 } from '../utils/bookingStorage'
+import { AVAILABILITY_STORAGE_KEY, loadAvailabilitySettings } from '../utils/availabilitySettings'
 
 const procedures = ref(loadBookingProcedures())
 const appointments = ref(loadBookingAppointments())
 const clients = ref(loadBookingClients())
+const availabilitySettings = ref(loadAvailabilitySettings())
 
 const selectedProcedureIds = ref([])
 const selectedDate = ref('')
@@ -52,7 +54,7 @@ const totalPrice = computed(() => selectedProcedures.value.reduce((sum, item) =>
 
 // Inclui horários livres e bloqueados para que a cliente entenda os intervalos ocupados.
 const daySlots = computed(() => selectedDate.value && totalDuration.value > 0
-  ? getDaySlots(selectedDate.value, totalDuration.value, appointments.value)
+  ? getDaySlots(selectedDate.value, totalDuration.value, appointments.value, new Date(), availabilitySettings.value)
   : [])
 const availableSlots = computed(() => daySlots.value.filter((slot) => slot.available))
 const selectedSlot = computed(() => daySlots.value.find((slot) => slot.value === selectedTime.value && slot.available) || null)
@@ -78,6 +80,7 @@ function refreshStorage() {
   procedures.value = loadBookingProcedures()
   appointments.value = loadBookingAppointments()
   clients.value = loadBookingClients()
+  availabilitySettings.value = loadAvailabilitySettings()
 }
 
 function handleStorage(event) {
@@ -85,9 +88,36 @@ function handleStorage(event) {
     'agenda_rosa_v1',
     'studio_s_procedimentos_demo_v1',
     'studio_s_clients_v1',
+    AVAILABILITY_STORAGE_KEY,
   ].includes(event.key)) {
     refreshStorage()
   }
+}
+
+function handleAvailabilityUpdated(event) {
+  // Atualiza imediatamente quando as configurações são salvas nesta mesma aba.
+  availabilitySettings.value = event?.detail || loadAvailabilitySettings()
+  if (selectedDate.value && selectedTime.value) {
+    const freshSlots = getDaySlots(
+      selectedDate.value,
+      totalDuration.value,
+      appointments.value,
+      new Date(),
+      availabilitySettings.value,
+    )
+    if (!freshSlots.some((slot) => slot.value === selectedTime.value && slot.available)) {
+      selectedTime.value = ''
+    }
+  }
+}
+
+function handleWindowFocus() {
+  // Ao voltar para a página, busca novamente as configurações persistidas.
+  refreshStorage()
+}
+
+function handleVisibilityChange() {
+  if (document.visibilityState === 'visible') refreshStorage()
 }
 
 function onNameInput(value) {
@@ -211,7 +241,13 @@ function bookAppointment() {
   if (!validateCustomer()) return
 
   // Reconsulta e valida o intervalo imediatamente antes de gravar.
-  const latestSlots = getAvailableSlots(selectedDate.value, totalDuration.value, appointments.value)
+  const latestSlots = getAvailableSlots(
+    selectedDate.value,
+    totalDuration.value,
+    appointments.value,
+    new Date(),
+    availabilitySettings.value,
+  )
   const latestSlot = latestSlots.find((slot) => slot.value === selectedTime.value)
   if (!latestSlot) {
     selectedTime.value = ''
@@ -278,11 +314,18 @@ function resetBooking() {
 }
 
 onMounted(() => {
+  refreshStorage()
   window.addEventListener('storage', handleStorage)
+  window.addEventListener('studio-s:availability-updated', handleAvailabilityUpdated)
+  window.addEventListener('focus', handleWindowFocus)
+  document.addEventListener('visibilitychange', handleVisibilityChange)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('storage', handleStorage)
+  window.removeEventListener('studio-s:availability-updated', handleAvailabilityUpdated)
+  window.removeEventListener('focus', handleWindowFocus)
+  document.removeEventListener('visibilitychange', handleVisibilityChange)
 })
 </script>
 
@@ -372,6 +415,7 @@ onBeforeUnmount(() => {
               v-model="selectedDate"
               :appointments="appointments"
               :duration="totalDuration"
+              :availability-settings="availabilitySettings"
             />
           </section>
 

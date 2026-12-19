@@ -7,6 +7,8 @@ import CalendarSidebar from '../components/agenda/CalendarSidebar.vue'
 import CalendarDetailsModal from '../components/agenda/CalendarDetailsModal.vue'
 import CalendarFormModal from '../components/agenda/CalendarFormModal.vue'
 import CalendarProceduresModal from '../components/agenda/CalendarProceduresModal.vue'
+import CalendarAvailabilityModal from '../components/agenda/CalendarAvailabilityModal.vue'
+import { getAvailabilityBounds, loadAvailabilitySettings, saveAvailabilitySettings } from '../utils/availabilitySettings'
 
 /* -------------------------------------------------------------------------- */
 /* Utilitários de data e moeda                                                */
@@ -297,6 +299,19 @@ const resumo = computed(() => [
 const filtros = reactive({ andamento: true, agendado: true, concluido: true, cancelado: true, encerrado: true })
 const calendarGridRef = ref(null)
 const procedimentosModalAberto = ref(false)
+const disponibilidadeModalAberto = ref(false)
+const disponibilidade = ref(loadAvailabilitySettings())
+const limitesDeHorario = computed(() => getAvailabilityBounds(disponibilidade.value))
+
+function salvarDisponibilidade(novaConfiguracao) {
+  const salva = saveAvailabilitySettings(novaConfiguracao)
+  if (!salva) {
+    window.alert('Não foi possível salvar os horários. Verifique o espaço disponível no navegador e tente novamente.')
+    return
+  }
+  disponibilidade.value = salva
+  disponibilidadeModalAberto.value = false
+}
 
 function alternarFiltro(chave) {
   filtros[chave] = !filtros[chave]
@@ -340,8 +355,8 @@ const calendarOptions = computed(() => ({
   eventDisplay: 'block',
   eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
   slotLabelFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
-  slotMinTime: '07:00:00',
-  slotMaxTime: '21:00:00',
+  slotMinTime: limitesDeHorario.value.start,
+  slotMaxTime: limitesDeHorario.value.end,
   slotDuration: '00:30:00',
   scrollTime: '08:00:00',
   allDaySlot: false,
@@ -596,14 +611,25 @@ function excluirProcedimento(id) {
       <CalendarHeader @novo-agendamento="abrirForm()" />
 
       <div class="flex flex-col gap-3 border-b border-white/[0.07] pb-4 sm:flex-row sm:items-center sm:justify-end">
-        <button
-          type="button"
-          class="inline-flex w-fit items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-xs font-semibold text-zinc-300 transition hover:border-pink-300/25 hover:bg-pink-400/[0.07] hover:text-pink-100"
-          @click="procedimentosModalAberto = true"
-        >
-          <span class="text-base text-pink-300">＋</span>
-          Gerenciar procedimentos
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            class="inline-flex w-fit items-center gap-2 rounded-xl border border-[#d982b5]/20 bg-[#d982b5]/[0.06] px-4 py-2.5 text-xs font-semibold text-[#e8bad5] transition hover:border-[#d982b5]/35 hover:bg-[#d982b5]/[0.12]"
+            @click="disponibilidadeModalAberto = true"
+          >
+            <span class="text-base">◷</span>
+            Horários disponíveis
+          </button>
+
+          <button
+            type="button"
+            class="inline-flex w-fit items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-xs font-semibold text-zinc-300 transition hover:border-pink-300/25 hover:bg-pink-400/[0.07] hover:text-pink-100"
+            @click="procedimentosModalAberto = true"
+          >
+            <span class="text-base text-pink-300">＋</span>
+            Gerenciar procedimentos
+          </button>
+        </div>
       </div>
 
       <CalendarStats :resumo="resumo" />
@@ -670,6 +696,13 @@ function excluirProcedimento(id) {
       @fechar="procedimentosModalAberto = false"
       @salvar="salvarProcedimento"
       @excluir="excluirProcedimento"
+    />
+
+    <CalendarAvailabilityModal
+      :aberto="disponibilidadeModalAberto"
+      :settings="disponibilidade"
+      @fechar="disponibilidadeModalAberto = false"
+      @salvar="salvarDisponibilidade"
     />
   </main>
 </template>

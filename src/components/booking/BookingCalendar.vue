@@ -5,41 +5,56 @@ import dayGridPlugin from '@fullcalendar/daygrid'
 import interactionPlugin from '@fullcalendar/interaction'
 import ptBrLocale from '@fullcalendar/core/locales/pt-br'
 import { getDaySlots, toDateKey } from '../../utils/bookingStorage'
+import { isDateOpen, loadAvailabilitySettings } from '../../utils/availabilitySettings'
 
 const props = defineProps({
   appointments: { type: Array, default: () => [] },
   duration: { type: Number, default: 0 },
   modelValue: { type: String, default: '' },
+  availabilitySettings: { type: Object, default: () => loadAvailabilitySettings() },
 })
 
 const emit = defineEmits(['update:modelValue'])
 const calendarRef = ref(null)
 const mountedCellHandlers = new WeakMap()
 
+// Sempre usa a configuração salva. Um objeto vazio não deve ser normalizado
+// como expediente padrão, pois isso reabriria visualmente períodos especiais.
+function getCurrentAvailabilitySettings() {
+  const supplied = props.availabilitySettings
+  return supplied && Object.keys(supplied).length > 0
+    ? supplied
+    : loadAvailabilitySettings()
+}
+
 function dayHasAvailability(date) {
   // Antes da escolha dos serviços, usa 30 min apenas para indicar dias com expediente livre.
   const durationToCheck = props.duration > 0 ? props.duration : 30
-  return getDaySlots(toDateKey(date), durationToCheck, props.appointments).some((slot) => slot.available)
+  return getDaySlots(toDateKey(date), durationToCheck, props.appointments, new Date(), getCurrentAvailabilitySettings()).some((slot) => slot.available)
 }
 
 function chooseDate(dateKey) {
   if (!dateKey || dateKey < toDateKey(new Date())) return
+  if (!isDateOpen(dateKey, getCurrentAvailabilitySettings())) return
   if (dateKey !== props.modelValue) emit('update:modelValue', dateKey)
 }
 
 function onDateCellMount(info) {
   const dateKey = toDateKey(info.date)
   const isPast = dateKey < toDateKey(new Date())
+  const isOpen = isDateOpen(dateKey, getCurrentAvailabilitySettings())
 
-  info.el.setAttribute('tabindex', isPast ? '-1' : '0')
-  info.el.setAttribute('aria-label', `Selecionar ${info.date.toLocaleDateString('pt-BR')}`)
-  info.el.setAttribute('aria-disabled', isPast ? 'true' : 'false')
+  info.el.setAttribute('tabindex', isPast || !isOpen ? '-1' : '0')
+  info.el.setAttribute('aria-label', `${isOpen ? 'Selecionar' : 'Indisponível'} ${info.date.toLocaleDateString('pt-BR')}`)
+  info.el.setAttribute('aria-disabled', isPast || !isOpen ? 'true' : 'false')
 
   const onClick = () => {
-    if (!isPast) chooseDate(dateKey)
+    const stillFuture = dateKey >= toDateKey(new Date())
+    if (stillFuture && isDateOpen(dateKey, getCurrentAvailabilitySettings())) chooseDate(dateKey)
   }
   const onKeydown = (event) => {
-    if (isPast || (event.key !== 'Enter' && event.key !== ' ')) return
+    const stillFuture = dateKey >= toDateKey(new Date())
+    if (!stillFuture || !isDateOpen(dateKey, getCurrentAvailabilitySettings()) || (event.key !== 'Enter' && event.key !== ' ')) return
     event.preventDefault()
     chooseDate(dateKey)
   }
@@ -88,6 +103,7 @@ const calendarOptions = computed(() => ({
     const classes = ['booking-day-clickable']
     if (key === props.modelValue) classes.push('booking-day-selected')
     if (key < toDateKey(new Date())) classes.push('booking-day-past')
+    else if (!isDateOpen(key, getCurrentAvailabilitySettings())) classes.push('booking-day-closed')
     else if (dayHasAvailability(info.date)) classes.push('booking-day-available')
     else classes.push('booking-day-unavailable')
     return classes
@@ -100,7 +116,7 @@ const calendarOptions = computed(() => ({
 }))
 
 watch(
-  () => [props.duration, props.appointments, props.modelValue],
+  () => [props.duration, props.appointments, props.modelValue, props.availabilitySettings],
   async () => {
     await nextTick()
     calendarRef.value?.getApi?.().rerenderDates()
