@@ -1,12 +1,23 @@
 
-
 <script setup>
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+
 import Calendar from './icons/CalendarIcon.vue'
 import Home from './icons/HomeIcon.vue'
 import Finances from './icons/FinancesIcon.vue'
 import Profile from './icons/ProfileIcon.vue'
 import Clients from './icons/ClientsIcon.vue'
 import Logo from '@/assets/images/SiteLogo.vue'
+
+import {
+  getCsrf,
+  logoutOwner,
+} from '@/services/authService.js'
+
+const router = useRouter()
+
+const loggingOut = ref(false)
 
 const menuItems = [
   { name: 'Início', path: '/', icon: Home },
@@ -15,6 +26,38 @@ const menuItems = [
   { name: 'Clientes', path: '/clientes', icon: Clients },
   { name: 'Perfil', path: '/perfil', icon: Profile },
 ]
+
+async function handleLogout() {
+  if (loggingOut.value) return
+
+  loggingOut.value = true
+
+  try {
+    // Garante que exista um token CSRF mesmo após atualizar a página.
+    await getCsrf()
+
+    // Encerra a sessão no backend e limpa o token CSRF local.
+    await logoutOwner()
+
+    // Retorna para a tela de login.
+    await router.replace({ name: 'login' })
+  } catch (error) {
+    console.error('Erro ao encerrar sessão:', error)
+
+    if (error.response?.status === 401) {
+      // A sessão já expirou ou não existe mais.
+      await router.replace({ name: 'login' })
+      return
+    }
+
+    window.alert(
+      error.response?.data?.message ||
+      'Não foi possível encerrar sua sessão. Tente novamente.',
+    )
+  } finally {
+    loggingOut.value = false
+  }
+}
 </script>
 
 <template>
@@ -45,7 +88,11 @@ const menuItems = [
     <nav class="flex flex-col gap-4">
 
       <span
-        class="hidden px-3 text-[9px] font-bold tracking-[1.8px] text-[#796c79] md:block"
+        class="
+          hidden px-3 text-[9px] font-bold
+          tracking-[1.8px] text-[#796c79]
+          md:block
+        "
       >
         MENU PRINCIPAL
       </span>
@@ -97,7 +144,10 @@ const menuItems = [
                     : ''
                 "
               >
-                <component :is="item.icon" class="h-[19px] w-[19px]" />
+                <component
+                  :is="item.icon"
+                  class="h-[19px] w-[19px]"
+                />
               </span>
 
               <!-- NOME -->
@@ -127,13 +177,98 @@ const menuItems = [
             </div>
           </router-link>
         </li>
+
+        <!-- SAIR - MOBILE -->
+        <li class="min-w-0 flex-1 md:hidden">
+          <button
+            type="button"
+            :disabled="loggingOut"
+            @click="handleLogout"
+            class="
+              group flex h-[62px] w-full flex-col
+              items-center justify-center gap-1
+              rounded-xl border border-transparent
+              px-1 py-2 text-[#aaa0aa]
+              transition-all duration-300
+              hover:bg-rose-400/[0.08]
+              hover:text-rose-300
+              disabled:cursor-not-allowed
+              disabled:opacity-50
+            "
+          >
+            <span
+              class="
+                flex h-5 w-5 shrink-0 items-center justify-center
+                transition-all duration-300
+                group-hover:text-rose-300
+              "
+            >
+              <svg
+                class="h-[19px] w-[19px]"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <path d="M16 17l5-5-5-5" />
+                <path d="M21 12H9" />
+              </svg>
+            </span>
+
+            <span class="max-w-full truncate text-[9px] font-medium tracking-wide sm:text-[10px]">
+              {{ loggingOut ? 'Saindo...' : 'Sair' }}
+            </span>
+          </button>
+        </li>
       </ul>
     </nav>
 
     <!-- RODAPÉ DESKTOP -->
     <div class="mt-auto hidden md:block">
+
+      <!-- BOTÃO SAIR -->
+      <button
+        type="button"
+        :disabled="loggingOut"
+        @click="handleLogout"
+        class="
+          mb-5 flex h-11 w-full items-center gap-3
+          rounded-lg border border-transparent
+          px-3 text-sm font-medium text-[#c49aaa]
+          transition-all duration-300
+          hover:border-rose-300/[0.08]
+          hover:bg-rose-400/[0.08]
+          hover:text-rose-300
+          disabled:cursor-not-allowed
+          disabled:opacity-50
+        "
+      >
+        <svg
+          class="h-[18px] w-[18px] shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+          <path d="M16 17l5-5-5-5" />
+          <path d="M21 12H9" />
+        </svg>
+
+        <span>
+          {{ loggingOut ? 'Encerrando sessão...' : 'Sair da conta' }}
+        </span>
+      </button>
+
+      <!-- DIVISÓRIA -->
       <div class="mb-4 h-px bg-white/[0.07]"></div>
 
+      <!-- INFORMAÇÃO DO SISTEMA -->
       <div class="flex items-center gap-2 px-2.5 pt-3">
         <span
           class="

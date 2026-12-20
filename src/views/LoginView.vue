@@ -1,14 +1,15 @@
+
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+
 import AuthShell from '../components/auth/AuthShell.vue'
 import LoginForm from '../components/auth/LoginForm.vue'
+
 import {
-  createDemoSession,
-  getDemoProfile,
-  isDemoAuthenticated,
-  signInDemo,
-} from '../utils/studioSAuthDemo'
+  getCsrf,
+  loginOwner,
+} from '../services/authService.js'
 
 const router = useRouter()
 const route = useRoute()
@@ -16,10 +17,13 @@ const route = useRoute()
 const loading = ref(false)
 const attempts = ref(0)
 const lockedSeconds = ref(0)
-const startupError = ref('')
+
 let lockTimer = null
 
-const initialEmail = typeof route.query.email === 'string' ? route.query.email : ''
+const initialEmail = typeof route.query.email === 'string'
+  ? route.query.email
+  : ''
+
 const successMessage = route.query.reset === '1'
   ? 'Sua senha foi redefinida. Entre novamente com a nova senha.'
   : ''
@@ -27,7 +31,10 @@ const successMessage = route.query.reset === '1'
 function startTemporaryLock() {
   lockedSeconds.value = 30
 
-  if (lockTimer) window.clearInterval(lockTimer)
+  if (lockTimer) {
+    window.clearInterval(lockTimer)
+  }
+
   lockTimer = window.setInterval(() => {
     lockedSeconds.value = Math.max(0, lockedSeconds.value - 1)
 
@@ -39,45 +46,72 @@ function startTemporaryLock() {
   }, 1000)
 }
 
+function getSafeRedirectPath() {
+  const requestedPath = typeof route.query.redirect === 'string'
+    ? route.query.redirect
+    : '/agenda'
+
+  if (
+    requestedPath.startsWith('/') &&
+    !requestedPath.startsWith('//')
+  ) {
+    return requestedPath
+  }
+
+  return '/agenda'
+}
+
 async function handleLogin(payload) {
   if (lockedSeconds.value > 0) {
-    payload.setError(`Aguarde ${lockedSeconds.value} segundos para tentar novamente.`)
+    payload.setError(
+      `Aguarde ${lockedSeconds.value} segundos para tentar novamente.`,
+    )
     return
   }
 
   loading.value = true
-  startupError.value = ''
 
   try {
-    const authenticated = await signInDemo(payload.email, payload.password)
+    // Obtém um token CSRF atualizado antes do login.
+    await getCsrf()
 
-    if (!authenticated) {
+    // Realiza a autenticação verdadeira no backend.
+    await loginOwner({
+      email: payload.email,
+      password: payload.password,
+    })
+
+    attempts.value = 0
+
+    // Redireciona para a página solicitada.
+    // O router verificará a sessão pelo endpoint /auth/me.
+    await router.replace(getSafeRedirectPath())
+  } catch (exception) {
+    const status = exception.response?.status
+    const serverMessage = exception.response?.data?.message
+
+    if (status === 401) {
       attempts.value += 1
 
       if (attempts.value >= 5) {
         startTemporaryLock()
-        payload.setError('Muitas tentativas incorretas. O acesso foi bloqueado por 30 segundos.')
+
+        payload.setError(
+          'Muitas tentativas incorretas. O acesso foi bloqueado por 30 segundos.',
+        )
       } else {
-        payload.setError('E-mail ou senha incorretos. Confira seus dados e tente novamente.')
+        payload.setError(
+          'E-mail ou senha incorretos. Confira seus dados e tente novamente.',
+        )
       }
+
       return
     }
 
-    attempts.value = 0
-    createDemoSession(payload.email)
-
-    const requestedPath = typeof route.query.redirect === 'string'
-      ? route.query.redirect
-      : '/agenda'
-
-    // Evita redirecionamentos externos ou caminhos protocol-relative.
-    const safePath = requestedPath.startsWith('/') && !requestedPath.startsWith('//')
-      ? requestedPath
-      : '/agenda'
-
-    await router.replace(safePath)
-  } catch (exception) {
-    payload.setError(exception.message || 'Não foi possível validar seu acesso.')
+    payload.setError(
+      serverMessage ||
+      'Não foi possível realizar o login. Verifique sua conexão e tente novamente.',
+    )
   } finally {
     loading.value = false
   }
@@ -90,17 +124,11 @@ function goToRecovery(email) {
   })
 }
 
-onMounted(() => {
-  try {
-    getDemoProfile()
-    if (isDemoAuthenticated()) router.replace('/agenda')
-  } catch (exception) {
-    startupError.value = exception.message || 'Não foi possível preparar a conta demonstrativa.'
-  }
-})
-
 onBeforeUnmount(() => {
-  if (lockTimer) window.clearInterval(lockTimer)
+  if (lockTimer) {
+    window.clearInterval(lockTimer)
+    lockTimer = null
+  }
 })
 </script>
 
@@ -118,9 +146,5 @@ onBeforeUnmount(() => {
       @submit="handleLogin"
       @forgot-password="goToRecovery"
     />
-
-    <p v-if="startupError" class="mx-auto mt-4 max-w-[410px] rounded-xl border border-rose-300/15 bg-rose-400/[0.055] px-3.5 py-3 text-xs leading-relaxed text-rose-200">
-      {{ startupError }}
-    </p>
   </AuthShell>
 </template>

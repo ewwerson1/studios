@@ -12,6 +12,7 @@ import {
 const props = defineProps({
   aberto: { type: Boolean, default: false },
   settings: { type: Object, default: () => ({}) },
+  salvando: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['fechar', 'salvar'])
@@ -551,7 +552,7 @@ function close() {
         <p class="text-[9px] leading-relaxed text-zinc-600">As alterações também serão usadas pelo agendamento online.</p>
         <div class="flex gap-2">
           <button type="button" class="flex-1 rounded-xl border border-white/[0.08] px-4 py-3 text-[11px] font-semibold text-zinc-400 transition hover:bg-white/[0.04] sm:flex-none" @click="close">Cancelar</button>
-          <button type="button" class="flex-1 rounded-xl bg-gradient-to-r from-[#a94e83] to-[#c875a5] px-5 py-3 text-[11px] font-semibold text-white shadow-lg shadow-[#a94e83]/15 transition hover:brightness-110 sm:flex-none" @click="saveAll">Salvar horários</button>
+          <button type="button" :disabled="salvando" class="flex-1 rounded-xl bg-gradient-to-r from-[#a94e83] to-[#c875a5] px-5 py-3 text-[11px] font-semibold text-white shadow-lg shadow-[#a94e83]/15 transition hover:brightness-110 sm:flex-none" @click="saveAll">{{ salvando ? 'Salvando...' : 'Salvar horários' }}</button>
         </div>
       </footer>
     </section>

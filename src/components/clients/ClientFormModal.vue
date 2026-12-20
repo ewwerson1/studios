@@ -7,6 +7,7 @@ import ClientAnamnesisPreview from './ClientAnamnesisPreview.vue'
 const props = defineProps({
   open: { type: Boolean, default: false },
   client: { type: Object, default: null },
+  saving: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['close', 'save'])
@@ -110,13 +111,20 @@ function save() {
   const anamnese = {}
 
   for (const typeId of selectedSheets.value) {
+    // Recupera os dados anteriores da ficha, caso seja uma edição.
     const previous = props.client?.anamnese?.[typeId] || {}
+
+    const confirmed = Boolean(sheetAnswers[typeId]?.consentimento)
+
     anamnese[typeId] = {
       typeId,
       answers: { ...sheetAnswers[typeId] },
       createdAt: previous.createdAt || now,
       updatedAt: now,
-      consentimento: Boolean(sheetAnswers[typeId]?.consentimento),
+      consentimento: confirmed,
+      consentimentoAt: confirmed
+        ? previous.consentimentoAt || now
+        : null,
     }
   }
 
@@ -131,6 +139,15 @@ function save() {
     observacoes: form.observacoes.trim(),
     anamnese,
   })
+
+  const missingConsent = selectedSheets.value.find(
+    (typeId) => sheetAnswers[typeId]?.consentimento !== true,
+  )
+
+  if (missingConsent) {
+    error.value = 'Confirme a autorização da cliente em todas as fichas selecionadas.'
+    return
+  }
 }
 </script>
 
@@ -253,7 +270,14 @@ function save() {
 
       <footer class="flex flex-col-reverse gap-2 border-t border-white/[0.07] bg-[#140e16] px-5 py-4 sm:flex-row sm:justify-end sm:px-7">
         <button type="button" class="rounded-xl border border-white/[0.08] px-5 py-3 text-xs font-medium text-zinc-400 transition hover:bg-white/[0.04] hover:text-white" @click="emit('close')">Cancelar</button>
-        <button type="button" class="rounded-xl bg-gradient-to-r from-[#a94e83] to-[#c875a5] px-6 py-3 text-xs font-semibold text-white shadow-lg shadow-[#a94e83]/10 transition hover:brightness-110" @click="save">{{ isEditing ? 'Salvar alterações' : 'Cadastrar cliente' }}</button>
+       <button
+          type="button"
+          :disabled="saving"
+          class="rounded-xl bg-gradient-to-r from-[#a94e83] to-[#c875a5] px-6 py-3 text-xs font-semibold text-white shadow-lg shadow-[#a94e83]/10 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+          @click="save"
+        >
+          {{ saving ? 'Salvando...' : isEditing ? 'Salvar alterações' : 'Cadastrar cliente' }}
+        </button>
       </footer>
     </section>
   </div>
