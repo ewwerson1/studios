@@ -110,6 +110,7 @@ const visibleRange = ref(null)
 
 const customerName = ref('')
 const customerPhone = ref('')
+const whatsappConsent = ref(false)
 
 const formError = ref('')
 const pageError = ref('')
@@ -340,6 +341,10 @@ function onPhoneInput(value) {
   pageError.value = ''
 }
 
+function onWhatsappConsentChange(value) {
+  whatsappConsent.value = Boolean(value)
+}
+
 function validateCustomer() {
   if (!isValidFullName(customerName.value)) {
     formError.value =
@@ -421,6 +426,7 @@ async function bookAppointment() {
       procedureIds: selectedProcedures.value.map((item) => item.id),
 
       startAt: selectedSlot.value.startAt,
+      whatsappConsent: whatsappConsent.value,
     })
 
     const booking = extractData(response).booking
@@ -467,6 +473,7 @@ function resetBooking() {
 
   customerName.value = ''
   customerPhone.value = ''
+  whatsappConsent.value = false
 
   formError.value = ''
   pageError.value = ''
@@ -781,11 +788,13 @@ onBeforeUnmount(() => {
               <BookingCustomerForm
                 :name="customerName"
                 :phone="customerPhone"
+                :whatsapp-consent="whatsappConsent"
                 :suggestions="[]"
                 :selected-client-id="''"
                 :error="formError"
                 @name-input="onNameInput"
                 @phone-input="onPhoneInput"
+                @whatsapp-consent="onWhatsappConsentChange"
               />
 
               <div class="rounded-xl border border-[#d982b5]/15 bg-[#d982b5]/[0.045] p-4">
@@ -794,7 +803,7 @@ onBeforeUnmount(() => {
 
                   <p class="text-[10px] leading-relaxed text-zinc-400">
                     Seus dados serão utilizados para identificar seu cadastro
-                    e organizar o atendimento no Studio S.
+                    e organizar o atendimento no Studio S. Se você autorizar, também enviaremos a confirmação deste agendamento pelo WhatsApp.
                   </p>
                 </div>
               </div>
@@ -982,8 +991,7 @@ onBeforeUnmount(() => {
               </div>
 
               <p class="mt-4 text-center text-[9px] leading-relaxed text-zinc-600">
-                Ao confirmar, você concorda em compartilhar seu nome e telefone
-                para organização do atendimento.
+                Ao confirmar, você concorda em compartilhar seu nome e telefone para organização do atendimento. O envio de mensagens pelo WhatsApp é opcional e depende da sua autorização.
               </p>
             </section>
 

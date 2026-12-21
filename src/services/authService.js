@@ -1,5 +1,7 @@
-
-import api, { setCsrfToken, clearCsrfToken } from './api.js'
+import api, {
+  setCsrfToken,
+  clearCsrfToken,
+} from './api.js'
 
 export async function getCsrf() {
   const response = await api.get('/auth/csrf')
@@ -14,20 +16,53 @@ export async function getCsrf() {
 }
 
 export async function loginOwner(credentials) {
-  const response = await api.post('/auth/login', credentials)
-  return response
+  await getCsrf()
+
+  return api.post('/auth/login', credentials)
 }
 
 export async function currentSession() {
-  const response = await api.get('/auth/me')
-  return response
+  return api.get('/auth/me')
 }
 
 export async function logoutOwner() {
   try {
-    const response = await api.post('/auth/logout')
-    return response
+    return await api.post('/auth/logout')
   } finally {
     clearCsrfToken()
   }
+}
+
+// Solicita o código de recuperação.
+export async function requestPasswordRecoveryCode({ email }) {
+  await getCsrf()
+
+  return api.post('/auth/password-recovery/request-code', {
+    email,
+  })
+}
+
+// Valida o código recebido.
+export async function verifyPasswordRecoveryCode({ email, code }) {
+  await getCsrf()
+
+  return api.post('/auth/password-recovery/verify-code', {
+    email,
+    code,
+  })
+}
+
+// Salva a nova senha usando a autorização temporária.
+export async function resetPasswordWithRecovery({
+  email,
+  resetToken,
+  newPassword,
+}) {
+  await getCsrf()
+
+  return api.post('/auth/password-recovery/reset-password', {
+    email,
+    resetToken,
+    newPassword,
+  })
 }

@@ -13,22 +13,27 @@ const error = ref('')
 
 function submit() {
   error.value = ''
+
   if (!form.currentPassword) {
     error.value = 'Informe sua senha atual.'
     return
   }
-  if (form.newPassword.length < 8) {
-    error.value = 'A nova senha precisa ter pelo menos 8 caracteres.'
+
+  if (form.newPassword.length < 12) {
+    error.value = 'A nova senha precisa ter pelo menos 12 caracteres.'
     return
   }
+
   if (!/[A-Za-z]/.test(form.newPassword) || !/\d/.test(form.newPassword)) {
     error.value = 'Use pelo menos uma letra e um número na nova senha.'
     return
   }
+
   if (form.newPassword !== form.confirmPassword) {
     error.value = 'A confirmação não corresponde à nova senha.'
     return
   }
+
   if (form.currentPassword === form.newPassword) {
     error.value = 'A nova senha precisa ser diferente da senha atual.'
     return
@@ -73,7 +78,7 @@ defineExpose({ clearForm })
 
       <label class="block">
         <span class="mb-2 block text-[11px] font-medium text-zinc-400">Nova senha</span>
-        <input v-model="form.newPassword" :type="showPasswords ? 'text' : 'password'" autocomplete="new-password" placeholder="Mínimo de 8 caracteres" class="w-full rounded-xl border border-white/[0.08] bg-[#100b13]/80 px-4 py-3 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-600 focus:border-[#d982b5]/45 focus:ring-2 focus:ring-[#d982b5]/10" />
+        <input v-model="form.newPassword" :type="showPasswords ? 'text' : 'password'" autocomplete="new-password" placeholder="Mínimo de 12 caracteres" class="w-full rounded-xl border border-white/[0.08] bg-[#100b13]/80 px-4 py-3 text-sm text-zinc-100 outline-none transition placeholder:text-zinc-600 focus:border-[#d982b5]/45 focus:ring-2 focus:ring-[#d982b5]/10" />
       </label>
 
       <label class="block">
@@ -86,14 +91,14 @@ defineExpose({ clearForm })
         Mostrar senhas
       </label>
 
-      <p v-if="error" class="rounded-lg border border-rose-300/15 bg-rose-400/[0.06] px-3 py-2.5 text-xs text-rose-200">{{ error }}</p>
+      <p v-if="error" role="alert" class="rounded-lg border border-rose-300/15 bg-rose-400/[0.06] px-3 py-2.5 text-xs text-rose-200">{{ error }}</p>
 
       <div class="border-t border-white/[0.06] pt-4">
         <button type="submit" :disabled="busy" class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#d982b5]/20 bg-[#d982b5]/10 px-4 py-3 text-xs font-semibold text-[#f0c3de] transition hover:border-[#d982b5]/35 hover:bg-[#d982b5]/15 disabled:cursor-not-allowed disabled:opacity-50">
           {{ busy ? 'Atualizando...' : 'Atualizar senha' }}
         </button>
         <p v-if="passwordChangedAt" class="mt-3 text-center text-[10px] text-zinc-600">Última alteração: {{ passwordChangedAt }}</p>
-        <p v-else class="mt-3 text-center text-[10px] text-zinc-600">Nenhuma alteração de senha registrada nesta demonstração.</p>
+        <p v-else class="mt-3 text-center text-[10px] text-zinc-600">Nenhuma alteração de senha registrada.</p>
       </div>
     </form>
   </section>
