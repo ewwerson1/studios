@@ -138,7 +138,7 @@ const emit = defineEmits([
         />
 
         <span class="text-[11px] leading-relaxed text-zinc-300">
-          Autorizo o Studio S a enviar a confirmação e informações relacionadas a este agendamento pelo WhatsApp.
+          Autorizo o Studio S a enviar a confirmação e lembretes relacionados a este agendamento pelo WhatsApp.
           <span class="mt-1 block text-[10px] text-zinc-500">
             Opcional. Você pode concluir o agendamento mesmo sem marcar esta opção.
           </span>
