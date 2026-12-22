@@ -1,6 +1,7 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import SiteLogo from '@/assets/images/SiteLogo.vue'
 
 import BookingServiceSelector from '../components/booking/BookingServiceSelector.vue'
 import BookingCalendar from '../components/booking/BookingCalendar.vue'
@@ -548,9 +549,7 @@ onBeforeUnmount(() => {
       <!-- Cabeçalho -->
       <header class="flex flex-col gap-5 border-b border-white/[0.07] pb-6 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex items-center gap-3">
-          <div class="flex h-11 w-11 items-center justify-center rounded-xl border border-[#e291be]/20 bg-gradient-to-br from-[#51253f] to-[#301827] shadow-lg shadow-[#cc5b9d]/10">
-            <span class="font-serif text-2xl italic text-[#f2c4df]">S</span>
-          </div>
+          <SiteLogo class="h-24 w-32 shrink-0 object-contain" />
 
           <div>
             <p class="text-[13px] font-bold tracking-[2.4px] text-[#f4edf3]">
