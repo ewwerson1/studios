@@ -1,4 +1,5 @@
 <script setup>
+import SiteLogo from '@/assets/images/SiteLogo.vue'
 defineProps({
   eyebrow: { type: String, default: 'ÁREA ADMINISTRATIVA' },
   title: { type: String, default: 'Seu Studio, em boas mãos.' },
@@ -24,9 +25,7 @@ defineProps({
         <div aria-hidden="true" class="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-[#a94e83]/10 blur-3xl"></div>
 
         <div class="relative z-10 flex items-center gap-3">
-          <div class="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#e291be]/20 bg-gradient-to-br from-[#51253f] to-[#301827] shadow-lg shadow-[#cc5b9d]/10">
-            <span class="font-serif text-[27px] italic text-[#f2c4df]">S</span>
-          </div>
+          <SiteLogo class="h-20 w-24 object-contain object-left" />
           <div>
             <p class="text-sm font-bold tracking-[0.24em] text-[#f4edf3]">STUDIO <span class="text-[#d982b5]">S</span></p>
             <p class="mt-1 text-[9px] tracking-[0.2em] text-[#8e808e]">GESTÃO DE ATENDIMENTOS</p>
