@@ -552,10 +552,7 @@ onBeforeUnmount(() => {
           <SiteLogo class="h-24 w-32 shrink-0 object-contain" />
 
           <div>
-            <p class="text-[13px] font-bold tracking-[2.4px] text-[#f4edf3]">
-              STUDIO <span class="text-[#d982b5]">S</span>
-            </p>
-
+          
             <p class="mt-1 text-[8px] tracking-[1.5px] text-[#8e808e]">
               AGENDAMENTO ONLINE
             </p>
@@ -1000,7 +997,7 @@ onBeforeUnmount(() => {
 
       <!-- Rodapé -->
       <footer class="border-t border-white/[0.06] pt-4 text-center text-[9px] tracking-[0.12em] text-zinc-700">
-        STUDIO S <span class="text-[#d982b5]">•</span> AGENDAMENTO ONLINE
+        STUDIO S <span class="text-[#d982b5]">/</span> AGENDAMENTO ONLINE
       </footer>
     </div>
   </main>

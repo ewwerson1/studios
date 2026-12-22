@@ -90,7 +90,7 @@ defineProps({
         <div
           class="relative z-10 flex items-center justify-between border-t border-white/[0.07] pt-5 text-[9px] tracking-[0.13em] text-[#766b77]"
         >
-          <span>STUDIO S · PAINEL DE GESTÃO</span>
+          <!--<span>STUDIO S · PAINEL DE GESTÃO</span>-->
 
           <span class="flex items-center gap-2 normal-case tracking-normal">
             <span class="h-1.5 w-1.5 rounded-full bg-[#d982b5]"></span>
@@ -112,9 +112,9 @@ defineProps({
           </div>
 
           <div class="min-w-0">
-            <p class="text-[13px] font-bold tracking-[0.22em] text-[#f4edf3]">
+             <p class="text-[13px] font-bold tracking-[0.22em] text-[#f4edf3]"> 
               STUDIO <span class="text-[#d982b5]">S</span>
-            </p>
+            </p> 
 
             <p class="mt-0.5 text-[8px] tracking-[0.18em] text-[#8e808e]">
               GESTÃO DE ATENDIMENTOS

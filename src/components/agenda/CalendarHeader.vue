@@ -19,7 +19,7 @@ const dataAtual = computed(() =>
       <div class="mb-3 flex items-center gap-2">
         <span class="h-2 w-2 rounded-full bg-pink-400 shadow-[0_0_12px_rgba(244,114,182,0.8)]"></span>
         <span class="text-[10px] font-semibold uppercase tracking-[0.24em] text-pink-300/80">
-          Studio S · Gestão de atendimentos
+          <!-- Studio S · Gestão de atendimentos -->
         </span>
       </div>
 
